@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚴 城市骑行打卡地图</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#e85d2c;--primary-light:#ff7e4a;--bg:#0f1923;--card:#182633;--card-hover:#1e3040;--text:#e8edf2;--text-dim:#8a9bb0;--border:#2a3e50;--success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--radius:12px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
+header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);padding:24px 32px;border-bottom:2px solid var(--primary);display:flex;align-items:center;gap:16px}
+header h1{font-size:28px;font-weight:700;background:linear-gradient(90deg,var(--primary),var(--primary-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header p{color:var(--text-dim);font-size:14px}
+nav{background:var(--card);padding:0 32px;display:flex;gap:0;border-bottom:1px solid var(--border)}
+nav button{background:none;border:none;color:var(--text-dim);padding:14px 24px;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s}
+nav button:hover{color:var(--text);background:rgba(255,255,255,.03)}
+nav button.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:24px 32px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px}
+.card h2{font-size:20px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:4px;font-weight:500}
+input,select{width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;outline:none;transition:border .2s}
+input:focus,select:focus{border-color:var(--primary)}
+select{cursor:pointer;appearance:auto}
+.btn{padding:10px 24px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-light);transform:translateY(-1px)}
+.btn-sm{padding:6px 14px;font-size:13px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:12px 14px;font-size:13px;color:var(--text-dim);border-bottom:2px solid var(--border);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:14px}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-road{background:rgba(231,76,60,.2);color:#e74c3c}
+.badge-mountain{background:rgba(46,204,113,.2);color:#2ecc71}
+.badge-city{background:rgba(52,152,219,.2);color:#3498db}
+.badge-folding{background:rgba(241,196,15,.2);color:#f1c40f}
+.badge-history{background:rgba(155,89,182,.2);color:#9b59b6}
+.badge-park{background:rgba(46,204,113,.2);color:#2ecc71}
+.badge-commercial{background:rgba(241,196,15,.2);color:#f1c40f}
+.badge-bridge{background:rgba(52,152,219,.2);color:#3498db}
+.badge-art{background:rgba(231,76,60,.2);color:#e74c3c}
+.badge-other{background:rgba(149,165,166,.2);color:#95a5a6}
+.rank-1{color:#ffd700;font-weight:700}
+.rank-2{color:#c0c0c0;font-weight:700}
+.rank-3{color:#cd7f32;font-weight:700}
+.empty{text-align:center;padding:40px;color:var(--text-dim);font-size:15px}
+.toast{position:fixed;top:20px;right:20px;padding:14px 24px;border-radius:10px;color:#fff;font-size:14px;z-index:999;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all .2s}
+.stat-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 4px 16px rgba(232,93,44,.1)}
+.stat-card h3{font-size:16px;margin-bottom:8px}
+.stat-card .count{font-size:28px;font-weight:700;color:var(--primary)}
+.stat-card .meta{font-size:13px;color:var(--text-dim);margin-top:4px}
+.recent-list{margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+.recent-list h4{font-size:13px;color:var(--text-dim);margin-bottom:8px}
+.recent-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px}
+.recent-item .bike-icon{font-size:16px}
+.landmark-detail-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100}
+.landmark-detail-modal .modal-body{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:32px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto}
+.landmark-detail-modal h2{margin-bottom:16px}
+.landmark-detail-modal .close-btn{float:right;background:none;border:none;color:var(--text-dim);font-size:24px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>🚴 城市骑行打卡地图</h1>
+<p>记录骑行足迹，挑战城市地标，和骑友一决高下！</p>
+</div>
+</header>
+<nav id="nav">
+<button class="active" data-tab="riders">🧑‍🚀 骑手</button>
+<button data-tab="landmarks">🏛️ 地标</button>
+<button data-tab="checkins">✅ 打卡</button>
+<button data-tab="leaderboard">🏆 排行榜</button>
+<button data-tab="map">🗺️ 地标打卡</button>
+</nav>
+<main>
+<!-- 骑手管理 -->
+<div id="tab-riders" class="tab-content active">
+<div class="card">
+<h2>➕ 注册骑手</h2>
+<div class="form-grid">
+<div>
+<label>昵称</label>
+<input id="rider-nickname" placeholder="输入你的骑行昵称">
+</div>
+<div>
+<label>自行车类型</label>
+<select id="rider-biketype">
+<option value="">请选择</option>
+<option value="公路">公路车 🏎️</option>
+<option value="山地">山地车 🏔️</option>
+<option value="城市">城市车 🏙️</option>
+<option value="折叠">折叠车 🚌</option>
+</select>
+</div>
+<div class="full">
+<button class="btn btn-primary" onclick="createRider()">注册骑手</button>
+</div>
+</div>
+</div>
+<div class="card">
+<h2>📋 骑手列表</h2>
+<table>
+<thead><tr><th>ID</th><th>昵称</th><th>车型</th><th>注册时间</th></tr></thead>
+<tbody id="riders-tbody"></tbody>
+</table>
+<div id="riders-empty" class="empty" style="display:none">还没有骑手注册，快来成为第一个！</div>
+</div>
+</div>
+
+<!-- 地标管理 -->
+<div id="tab-landmarks" class="tab-content">
+<div class="card">
+<h2>➕ 添加地标</h2>
+<div class="form-grid">
+<div>
+<label>地标名称</label>
+<input id="lm-name" placeholder="例如：外滩观光平台">
+</div>
+<div>
+<label>分类</label>
+<select id="lm-category">
+<option value="">请选择</option>
+<option value="历史建筑">历史建筑 🏛️</option>
+<option value="公园">公园 🌳</option>
+<option value="商圈">商圈 🛍️</option>
+<option value="桥梁">桥梁 🌉</option>
+<option value="艺术装置">艺术装置 🎨</option>
+<option value="其他">其他 📍</option>
+</select>
+</div>
+<div class="full">
+<label>大概地址</label>
+<input id="lm-address" placeholder="例如：上海市黄浦区中山东一路">
+</div>
+<div class="full">
+<button class="btn btn-primary" onclick="createLandmark()">添加地标</button>
+</div>
+</div>
+</div>
+<div class="card">
+<h2>📋 地标列表</h2>
+<table>
+<thead><tr><th>ID</th><th>名称</th><th>分类</th><th>地址</th><th>添加时间</th></tr></thead>
+<tbody id="landmarks-tbody"></tbody>
+</table>
+<div id="landmarks-empty" class="empty" style="display:none">还没有地标，快来添加第一个！</div>
+</div>
+</div>
+
+<!-- 打卡 -->
+<div id="tab-checkins" class="tab-content">
+<div class="card">
+<h2>✅ 打卡地标</h2>
+<div class="form-grid">
+<div>
+<label>骑手</label>
+<select id="ci-rider"><option value="">请选择骑手</option></select>
+</div>
+<div>
+<label>地标</label>
+<select id="ci-landmark"><option value="">请选择地标</option></select>
+</div>
+<div>
+<label>打卡日期</label>
+<input id="ci-date" type="date">
+</div>
+<div>
+<label>图片URL（可选）</label>
+<input id="ci-image" placeholder="https://...">
+</div>
+<div class="full">
+<button class="btn btn-primary" onclick="createCheckin()">打卡！</button>
+</div>
+</div>
+</div>
+<div class="card">
+<h2>📋 打卡记录</h2>
+<table>
+<thead><tr><th>骑手</th><th>地标</th><th>日期</th><th>图片</th><th>打卡时间</th></tr></thead>
+<tbody id="checkins-tbody"></tbody>
+</table>
+<div id="checkins-empty" class="empty" style="display:none">还没有打卡记录</div>
+</div>
+</div>
+
+<!-- 排行榜 -->
+<div id="tab-leaderboard" class="tab-content">
+<div class="card">
+<h2>🏆 打卡排行榜</h2>
+<p style="color:var(--text-dim);margin-bottom:16px;font-size:14px">按打卡地标数量排名，和骑友比比谁探索的城市角落更多！</p>
+<table>
+<thead><tr><th>排名</th><th>骑手</th><th>车型</th><th>打卡地标数</th></tr></thead>
+<tbody id="leaderboard-tbody"></tbody>
+</table>
+<div id="leaderboard-empty" class="empty" style="display:none">暂无排行数据</div>
+</div>
+</div>
+
+<!-- 地标打卡详情 -->
+<div id="tab-map" class="tab-content">
+<div class="card">
+<h2>🗺️ 地标打卡概览</h2>
+<p style="color:var(--text-dim);margin-bottom:16px;font-size:14px">点击地标卡片查看打卡详情和最近打卡的骑手</p>
+</div>
+<div id="landmark-stats" class="stats-grid"></div>
+<div id="map-empty" class="empty" style="display:none">暂无地标数据</div>
+</div>
+</main>
+
+<div id="modal-container"></div>
+
+<script>
+var API = '';
+
+function toast(msg, type) {
+    var t = document.createElement('div');
+    t.className = 'toast toast-' + (type || 'success');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function() { t.remove(); }, 3000);
+}
+
+function api(method, path, body) {
+    var opts = {method: method, headers: {'Content-Type': 'application/json'}};
+    if (body) opts.body = JSON.stringify(body);
+    return fetch(API + path, opts).then(function(r) {
+        return r.json().then(function(d) {
+            if (!r.ok) throw new Error(d.error || '请求失败');
+            return d;
+        });
+    });
+}
+
+var bikeIcons = {'公路':'🏎️','山地':'🏔️','城市':'🏙️','折叠':'🚌'};
+var catIcons = {'历史建筑':'🏛️','公园':'🌳','商圈':'🛍️','桥梁':'🌉','艺术装置':'🎨','其他':'📍'};
+
+function bikeBadge(type) {
+    var cls = {'公路':'road','山地':'mountain','城市':'city','折叠':'folding'}[type] || 'other';
+    return '<span class="badge badge-'+cls+'">'+(bikeIcons[type]||'')+' '+type+'</span>';
+}
+
+function catBadge(cat) {
+    var cls = {'历史建筑':'history','公园':'park','商圈':'commercial','桥梁':'bridge','艺术装置':'art','其他':'other'}[cat] || 'other';
+    return '<span class="badge badge-'+cls+'">'+(catIcons[cat]||'')+' '+cat+'</span>';
+}
+
+// Tab switching
+document.getElementById('nav').addEventListener('click', function(e) {
+    if (e.target.tagName !== 'BUTTON') return;
+    var tab = e.target.getAttribute('data-tab');
+    document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active'); });
+    e.target.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(function(d) { d.classList.remove('active'); });
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'leaderboard') loadLeaderboard();
+    if (tab === 'map') loadLandmarkStats();
+    if (tab === 'checkins') { loadRiderOptions(); loadLandmarkOptions(); loadCheckins(); }
+    if (tab === 'riders') loadRiders();
+    if (tab === 'landmarks') loadLandmarks();
+});
+
+// Riders
+function loadRiders() {
+    api('GET', '/api/riders').then(function(data) {
+        var tbody = document.getElementById('riders-tbody');
+        var empty = document.getElementById('riders-empty');
+        if (!data.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+        empty.style.display = 'none';
+        tbody.innerHTML = data.map(function(r) {
+            return '<tr><td>'+r.id+'</td><td>'+r.nickname+'</td><td>'+bikeBadge(r.bike_type)+'</td><td>'+r.created_at+'</td></tr>';
+        }).join('');
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+function createRider() {
+    var nickname = document.getElementById('rider-nickname').value.trim();
+    var bikeType = document.getElementById('rider-biketype').value;
+    if (!nickname) { toast('请输入昵称', 'error'); return; }
+    if (!bikeType) { toast('请选择自行车类型', 'error'); return; }
+    api('POST', '/api/riders', {nickname: nickname, bike_type: bikeType}).then(function() {
+        toast('注册成功！欢迎 ' + nickname);
+        document.getElementById('rider-nickname').value = '';
+        document.getElementById('rider-biketype').value = '';
+        loadRiders();
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+// Landmarks
+function loadLandmarks() {
+    api('GET', '/api/landmarks').then(function(data) {
+        var tbody = document.getElementById('landmarks-tbody');
+        var empty = document.getElementById('landmarks-empty');
+        if (!data.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+        empty.style.display = 'none';
+        tbody.innerHTML = data.map(function(l) {
+            return '<tr><td>'+l.id+'</td><td>'+l.name+'</td><td>'+catBadge(l.category)+'</td><td>'+(l.address||'-')+'</td><td>'+l.created_at+'</td></tr>';
+        }).join('');
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+function createLandmark() {
+    var name = document.getElementById('lm-name').value.trim();
+    var category = document.getElementById('lm-category').value;
+    var address = document.getElementById('lm-address').value.trim();
+    if (!name) { toast('请输入地标名称', 'error'); return; }
+    if (!category) { toast('请选择分类', 'error'); return; }
+    api('POST', '/api/landmarks', {name: name, category: category, address: address}).then(function() {
+        toast('地标添加成功！');
+        document.getElementById('lm-name').value = '';
+        document.getElementById('lm-category').value = '';
+        document.getElementById('lm-address').value = '';
+        loadLandmarks();
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+// Checkins
+function loadRiderOptions() {
+    api('GET', '/api/riders').then(function(data) {
+        var sel = document.getElementById('ci-rider');
+        var val = sel.value;
+        sel.innerHTML = '<option value="">请选择骑手</option>';
+        data.forEach(function(r) {
+            sel.innerHTML += '<option value="'+r.id+'">'+r.nickname+' ('+r.bike_type+')</option>';
+        });
+        sel.value = val;
+    });
+}
+
+function loadLandmarkOptions() {
+    api('GET', '/api/landmarks').then(function(data) {
+        var sel = document.getElementById('ci-landmark');
+        var val = sel.value;
+        sel.innerHTML = '<option value="">请选择地标</option>';
+        data.forEach(function(l) {
+            sel.innerHTML += '<option value="'+l.id+'">'+l.name+' ('+l.category+')</option>';
+        });
+        sel.value = val;
+    });
+}
+
+var ridersCache = [];
+var landmarksCache = [];
+
+function loadCheckins() {
+    Promise.all([api('GET', '/api/riders'), api('GET', '/api/landmarks'), api('GET', '/api/checkins')]).then(function(results) {
+        ridersCache = results[0];
+        landmarksCache = results[1];
+        var data = results[2];
+        var tbody = document.getElementById('checkins-tbody');
+        var empty = document.getElementById('checkins-empty');
+        if (!data.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+        empty.style.display = 'none';
+        var riderMap = {};
+        ridersCache.forEach(function(r) { riderMap[r.id] = r; });
+        var lmMap = {};
+        landmarksCache.forEach(function(l) { lmMap[l.id] = l; });
+        tbody.innerHTML = data.map(function(c) {
+            var rider = riderMap[c.rider_id] || {nickname:'未知'};
+            var lm = lmMap[c.landmark_id] || {name:'未知'};
+            var img = c.image_url ? '<a href="'+c.image_url+'" target="_blank">📷 查看</a>' : '-';
+            return '<tr><td>'+rider.nickname+'</td><td>'+lm.name+'</td><td>'+c.checkin_date+'</td><td>'+img+'</td><td>'+c.created_at+'</td></tr>';
+        }).join('');
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+function createCheckin() {
+    var riderId = parseInt(document.getElementById('ci-rider').value);
+    var landmarkId = parseInt(document.getElementById('ci-landmark').value);
+    var date = document.getElementById('ci-date').value;
+    var image = document.getElementById('ci-image').value.trim();
+    if (!riderId) { toast('请选择骑手', 'error'); return; }
+    if (!landmarkId) { toast('请选择地标', 'error'); return; }
+    if (!date) { toast('请选择打卡日期', 'error'); return; }
+    api('POST', '/api/checkins', {rider_id: riderId, landmark_id: landmarkId, checkin_date: date, image_url: image}).then(function() {
+        toast('打卡成功！');
+        document.getElementById('ci-date').value = '';
+        document.getElementById('ci-image').value = '';
+        loadCheckins();
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+// Leaderboard
+function loadLeaderboard() {
+    api('GET', '/api/leaderboard').then(function(data) {
+        var tbody = document.getElementById('leaderboard-tbody');
+        var empty = document.getElementById('leaderboard-empty');
+        if (!data.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+        empty.style.display = 'none';
+        tbody.innerHTML = data.map(function(e, i) {
+            var rankClass = i < 3 ? ' rank-'+(i+1) : '';
+            var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i+1);
+            return '<tr><td class="'+rankClass+'">'+medal+'</td><td>'+e.nickname+'</td><td>'+bikeBadge(e.bike_type)+'</td><td><strong>'+e.count+'</strong> 个地标</td></tr>';
+        }).join('');
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+// Landmark stats
+function loadLandmarkStats() {
+    api('GET', '/api/landmarks').then(function(landmarks) {
+        if (!landmarks.length) {
+            document.getElementById('landmark-stats').innerHTML = '';
+            document.getElementById('map-empty').style.display = '';
+            return;
+        }
+        document.getElementById('map-empty').style.display = 'none';
+        var promises = landmarks.map(function(l) {
+            return api('GET', '/api/landmarks/' + l.id + '/stats').catch(function() {
+                return {landmark_id: l.id, name: l.name, category: l.category, checkin_count: 0, recent_riders: []};
+            });
+        });
+        Promise.all(promises).then(function(stats) {
+            var container = document.getElementById('landmark-stats');
+            container.innerHTML = stats.map(function(s) {
+                var recentHtml = '';
+                if (s.recent_riders && s.recent_riders.length) {
+                    recentHtml = '<div class="recent-list"><h4>最近打卡骑手</h4>';
+                    s.recent_riders.forEach(function(r) {
+                        recentHtml += '<div class="recent-item"><span class="bike-icon">'+(bikeIcons[r.bike_type]||'🚴')+'</span><span>'+r.nickname+'</span><span style="color:var(--text-dim);margin-left:auto;font-size:12px">'+r.checkin_date+'</span></div>';
+                    });
+                    recentHtml += '</div>';
+                }
+                return '<div class="stat-card" onclick="showLandmarkDetail('+s.landmark_id+')"><h3>'+(catIcons[s.category]||'')+' '+s.name+'</h3><div class="count">'+s.checkin_count+'</div><div class="meta">次打卡 · '+catBadge(s.category)+'</div>'+recentHtml+'</div>';
+            }).join('');
+        });
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+function showLandmarkDetail(id) {
+    api('GET', '/api/landmarks/' + id + '/stats').then(function(s) {
+        var recentHtml = '';
+        if (s.recent_riders && s.recent_riders.length) {
+            recentHtml = '<h3 style="margin-top:20px;font-size:16px">最近打卡的骑手</h3>';
+            s.recent_riders.forEach(function(r) {
+                recentHtml += '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:18px">'+(bikeIcons[r.bike_type]||'🚴')+'</span><div><div style="font-weight:600">'+r.nickname+'</div><div style="font-size:12px;color:var(--text-dim)">'+bikeBadge(r.bike_type)+'</div></div><span style="margin-left:auto;font-size:13px;color:var(--text-dim)">'+r.checkin_date+'</span></div>';
+            });
+        } else {
+            recentHtml = '<p style="color:var(--text-dim);margin-top:16px">还没有骑手打卡</p>';
+        }
+        document.getElementById('modal-container').innerHTML = '<div class="landmark-detail-modal" onclick="if(event.target===this)this.remove()"><div class="modal-body"><button class="close-btn" onclick="this.closest(\'.landmark-detail-modal\').remove()">&times;</button><h2>'+(catIcons[s.category]||'')+' '+s.name+'</h2><div style="display:flex;gap:16px;margin:16px 0"><div style="text-align:center"><div style="font-size:36px;font-weight:700;color:var(--primary)">'+s.checkin_count+'</div><div style="font-size:13px;color:var(--text-dim)">打卡次数</div></div><div style="text-align:center"><div style="font-size:36px;font-weight:700;color:var(--success)">'+(s.recent_riders?s.recent_riders.length:0)+'</div><div style="font-size:13px;color:var(--text-dim)">最近骑手</div></div></div>'+recentHtml+'</div></div>';
+    }).catch(function(e) { toast(e.message, 'error'); });
+}
+
+// Init
+(function() {
+    var today = new Date().toISOString().slice(0,10);
+    document.getElementById('ci-date').value = today;
+    loadRiders();
+})();
+</script>
+</body>
+</html>
